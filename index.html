@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LearnAI | Your Learning Universe</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">✦</div>
+                <div>
+                    <h2>LearnAI</h2>
+                    <span>YOUR LEARNING UNIVERSE</span>
+                </div>
+            </div>
+
+            <button id="newChatButton" class="new-chat">
+                <span>＋</span> New Chat
+            </button>
+
+            <div class="sidebar-section">
+                <p class="sidebar-heading">YOUR SPACE</p>
+
+                <div class="nav-item active">
+                    <span>✧</span> AI Tutor
+                </div>
+
+                <div class="nav-item">
+                    <span>◈</span> My Subjects
+                </div>
+
+                <div class="nav-item">
+                    <span>✎</span> My Notes
+                </div>
+
+                <div class="nav-item">
+                    <span>✧</span> Practice Quiz
+                </div>
+
+                <div class="nav-item">
+                    <span>◷</span> Chat History
+                </div>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="mini-card">
+                    <div class="mini-icon">🚀</div>
+                    <h3>Dream big. Learn more.</h3>
+                    <p>Every question takes you one step further.</p>
+                </div>
+
+                <div class="profile">
+                    <div class="avatar">S</div>
+                    <div>
+                        <strong>Student Space</strong>
+                        <small>Ready to explore?</small>
+                    </div>
+                    <span class="profile-sparkle">✦</span>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main">
+
+            <header class="topbar">
+                <div>
+                    <span class="topbar-label">YOUR PERSONAL AI COMPANION</span>
+                    <h3>Learning Space</h3>
+                </div>
+
+                <div class="online-status">
+                    <span class="online-dot"></span>
+                    AI IS ONLINE
+                </div>
+            </header>
+
+            <section class="welcome">
+
+                <!-- HERO SECTION -->
+                <div class="hero">
+
+                    <div class="hero-decoration">✦</div>
+
+                    <div class="hero-badge">
+                        ✨ A LITTLE MAGIC IN EVERY LESSON
+                    </div>
+
+                    <h1>
+                        Hello, curious mind!
+                        <br>
+                        <span>What shall we discover today?</span>
+                    </h1>
+
+                    <p>
+                        Your ideas, your questions, your curiosity.
+                        Let's turn learning into an adventure.
+                    </p>
+
+                    <div class="hero-illustration">
+                        <div class="planet planet-one"></div>
+                        <div class="planet planet-two"></div>
+                        <div class="orbit orbit-one"></div>
+                        <div class="orbit orbit-two"></div>
+                        <div class="book-illustration">📚</div>
+                        <div class="illustration-star">✦</div>
+                        <div class="illustration-sparkle">✧</div>
+                    </div>
+
+                </div>
+
+                <!-- SUGGESTION CARDS -->
+                <div class="suggestion-section">
+
+                    <div class="section-title">
+                        <div>
+                            <h2>Where should we begin?</h2>
+                            <p>Pick an idea or ask your own question below.</p>
+                        </div>
+                        <span class="section-sparkle">✧</span>
+                    </div>
+
+                    <div class="suggestion-grid">
+
+                        <div class="suggestion-card purple-card">
+                            <span class="suggestion-icon">🧠</span>
+                            <h3>Understand a concept</h3>
+                            <p>Make difficult topics simple.</p>
+                            <span class="card-decoration">✦</span>
+                        </div>
+
+                        <div class="suggestion-card pink-card">
+                            <span class="suggestion-icon">💡</span>
+                            <h3>Explore something new</h3>
+                            <p>Discover fascinating ideas.</p>
+                            <span class="card-decoration">✧</span>
+                        </div>
+
+                        <div class="suggestion-card blue-card">
+                            <span class="suggestion-icon">📝</span>
+                            <h3>Prepare for exams</h3>
+                            <p>Learn with clear explanations.</p>
+                            <span class="card-decoration">✦</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- PERSONALISE LEARNING -->
+                <div class="learning-setup">
+
+                    <div class="setup-heading">
+                        <span class="setup-icon">🌈</span>
+                        <div>
+                            <h2>Personalise Your Learning</h2>
+                            <p>Choose how you want LearnAI to teach you.</p>
+                        </div>
+                    </div>
+
+                    <div class="setup-grid">
+
+                        <div class="setup-field">
+                            <label for="topicInput">📚 What do you want to learn?</label>
+
+                            <input
+                                type="text"
+                                id="topicInput"
+                                placeholder="Example: Python, Physics, History..."
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="setup-field">
+                            <label for="levelSelect">🎯 Your learning level</label>
+
+                            <select id="levelSelect">
+                                <option value="Beginner">Beginner — Start from zero</option>
+                                <option value="Intermediate">Intermediate — I know the basics</option>
+                                <option value="Advanced">Advanced — Go deeper</option>
+                            </select>
+                        </div>
+
+                        <div class="setup-field">
+                            <label for="languageSelect">🌍 Preferred language</label>
+
+                            <select id="languageSelect">
+                                <option value="English">English</option>
+                                <option value="Kannada">Kannada</option>
+                                <option value="Hindi">Hindi</option>
+                                <option value="custom">Other language</option>
+                            </select>
+                        </div>
+
+                        <div class="setup-field" id="customLanguageField" hidden>
+                            <label for="customLanguageInput">✍️ Enter your language</label>
+
+                            <input
+                                type="text"
+                                id="customLanguageInput"
+                                placeholder="Type your preferred language..."
+                                autocomplete="off"
+                            >
+                        </div>
+
+                    </div>
+
+                    <p class="setup-note">
+                        ✨ You can explore any topic. There are no fixed subject limits.
+                    </p>
+
+                </div>
+
+                <!-- CHAT SECTION -->
+                <div class="chat-panel">
+
+                    <div class="chat-panel-heading">
+                        <div class="tutor-avatar">✦</div>
+
+                        <div>
+                            <h3>Chat with LearnAI</h3>
+                            <p>Your friendly study companion</p>
+                        </div>
+
+                        <span class="chat-status">READY TO HELP</span>
+                    </div>
+
+                    <div id="chatMessages" class="chat-messages"></div>
+
+                    <div class="chat-input">
+
+                        <input
+                            type="text"
+                            id="questionInput"
+                            placeholder="Ask anything... let's make learning magical ✨"
+                            autocomplete="off"
+                        >
+
+                        <button id="sendButton">
+                            Ask LearnAI <span>➤</span>
+                        </button>
+
+                    </div>
+
+                    <p class="input-note">
+                        ✨ Stay curious. There are no silly questions here.
+                    </p>
+
+                </div>
+
+                <!-- DEVELOPER CREDIT -->
+                <footer class="footer">
+
+                    <div class="developer-signature">
+
+                        <span class="signature-label">
+                            DESIGNED & DEVELOPED WITH ✨ BY
+                        </span>
+
+                        <h2 class="my-name">Harshitha KN</h2>
+
+                        <p>Creator of LearnAI · Student Developer</p>
+
+                        <div class="developer-line">
+                            <span>✦</span>
+                            Turning ideas into intelligent experiences
+                            <span>✦</span>
+                        </div>
+
+                    </div>
+
+                    <p class="copyright">
+                        © 2026 LearnAI. Made for curious minds. 💛
+                    </p>
+
+                </footer>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- MARKDOWN SUPPORT -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+
+    <!-- CHATBOT JAVASCRIPT -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
