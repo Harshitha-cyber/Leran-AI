@@ -10,28 +10,68 @@ const languageSelect = document.getElementById("languageSelect");
 const customLanguageField = document.getElementById("customLanguageField");
 const customLanguageInput = document.getElementById("customLanguageInput");
 
-// Show or hide the custom language input
-languageSelect.addEventListener("change", function () {
-    const isCustom = languageSelect.value === "custom";
+const fileInput = document.getElementById("fileInput");
+const filePreview = document.getElementById("filePreview");
+const fileName = document.getElementById("fileName");
+const removeFileButton = document.getElementById("removeFileButton");
 
-    customLanguageField.hidden = !isCustom;
+let selectedFile = null;
 
-    if (isCustom) {
-        customLanguageInput.focus();
+const allowedExtensions = ["pdf", "docx", "txt", "jpg", "jpeg", "png"];
+const maxFileSize = 10 * 1024 * 1024;
+
+// Show or hide custom language input
+languageSelect.addEventListener("change", () => {
+    if (languageSelect.value === "custom") {
+        customLanguageField.hidden = false;
     } else {
+        customLanguageField.hidden = true;
         customLanguageInput.value = "";
     }
 });
 
-// Automatically scroll to the latest message
+// Select a file
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+
+    if (!file) return;
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    if (!allowedExtensions.includes(extension)) {
+        alert("Unsupported file type. Please upload PDF, DOCX, TXT, JPG, JPEG or PNG.");
+        fileInput.value = "";
+        return;
+    }
+
+    if (file.size > maxFileSize) {
+        alert("File is too large. Please choose a file smaller than 10 MB.");
+        fileInput.value = "";
+        return;
+    }
+
+    selectedFile = file;
+    fileName.textContent = "📎 " + file.name;
+    filePreview.hidden = false;
+});
+
+// Remove selected file
+removeFileButton.addEventListener("click", () => {
+    selectedFile = null;
+    fileInput.value = "";
+    filePreview.hidden = true;
+    fileName.textContent = "";
+});
+
+// Scroll to latest message
 function scrollToLatest() {
     requestAnimationFrame(() => {
         chatMessages.scrollTop = chatMessages.scrollHeight;
 
-        const latestMessage = chatMessages.lastElementChild;
+        const lastMessage = chatMessages.lastElementChild;
 
-        if (latestMessage) {
-            latestMessage.scrollIntoView({
+        if (lastMessage) {
+            lastMessage.scrollIntoView({
                 behavior: "smooth",
                 block: "end"
             });
@@ -39,18 +79,38 @@ function scrollToLatest() {
     });
 }
 
-async function sendMessage() {
+// Add a message to the chat
+function addMessage(sender, content, isHTML = false) {
+    const message = document.createElement("div");
+    message.className = sender.toLowerCase() + "-message";
 
-    const question = questionInput.value.trim();
+    const heading = document.createElement("strong");
+    heading.textContent = sender + ":";
+    message.appendChild(heading);
 
-    if (!question) {
-        alert("Please enter a question!");
-        return;
+    const body = document.createElement("div");
+
+    if (isHTML) {
+        body.innerHTML = content;
+    } else {
+        body.textContent = content;
     }
 
-    // Get personalisation settings
-    const topic = topicInput.value.trim();
-    const level = levelSelect.value;
+    message.appendChild(body);
+    chatMessages.appendChild(message);
+
+    scrollToLatest();
+    return message;
+}
+
+// Send question and optional file
+async function sendMessage() {
+    const originalQuestion = questionInput.value.trim();
+
+    if (!originalQuestion && !selectedFile) {
+        alert("Please type a question or select a file.");
+        return;
+    }
 
     let language = languageSelect.value;
 
@@ -58,170 +118,141 @@ async function sendMessage() {
         language = customLanguageInput.value.trim();
 
         if (!language) {
-            alert("Please enter your preferred language!");
-            customLanguageInput.focus();
+            alert("Please enter your preferred language.");
             return;
         }
     }
 
-    // Prepare personalised instructions for LearnAI
+    const topic = topicInput.value.trim() || "General";
+    const level = levelSelect.value;
+
     const personalisedQuestion = `
-Preferred response language: ${language}.
-Student learning level: ${level}.
-Learning topic: ${topic || "Use the topic from the question"}.
+You are helping a student learn.
 
-Please explain the answer in ${language}.
-Adjust the explanation to the ${level} level.
-Use simple language and helpful examples when appropriate.
+Topic: ${topic}
+Student level: ${level}
+Response language: ${language}
 
-Student's question: ${question}
+Student's question:
+${originalQuestion || "Please explain the uploaded study material."}
+
+If a file is attached, use its contents to answer the student's question.
+Explain clearly and step by step at the selected student level.
 `;
 
-    // Display the student's original question
-    const userMessage = document.createElement("div");
-    userMessage.className = "user-message";
-    userMessage.textContent = "You: " + question;
+    // Display user's message
+    let displayText = originalQuestion || "Please explain this uploaded file.";
 
-    chatMessages.appendChild(userMessage);
-    scrollToLatest();
-
-    questionInput.value = "";
-    sendButton.disabled = true;
-
-    // Create loading message
-    const loadingMessage = document.createElement("div");
-    loadingMessage.className = "bot-message";
-
-    loadingMessage.innerHTML =
-        "<strong>LearnAI:</strong> " +
-        '<span class="loading-text">Understanding your question</span>' +
-        '<span class="loading-dots"></span>';
-
-    chatMessages.appendChild(loadingMessage);
-    scrollToLatest();
-
-    const loadingMessages = [
-        "Understanding your question",
-        "Preparing your answer",
-        "Finding useful examples",
-        "Almost ready"
-    ];
-
-    let messageIndex = 0;
-
-    const messageInterval = setInterval(() => {
-        messageIndex = (messageIndex + 1) % loadingMessages.length;
-
-        const loadingText =
-            loadingMessage.querySelector(".loading-text");
-
-        if (loadingText) {
-            loadingText.textContent =
-                loadingMessages[messageIndex];
-        }
-    }, 3000);
-
-    let dotCount = 0;
-
-    const dotInterval = setInterval(() => {
-        dotCount = (dotCount + 1) % 4;
-
-        const dots =
-            loadingMessage.querySelector(".loading-dots");
-
-        if (dots) {
-            dots.textContent = ".".repeat(dotCount);
-        }
-    }, 500);
-
-    function stopLoading() {
-        clearInterval(messageInterval);
-        clearInterval(dotInterval);
+    if (selectedFile) {
+        displayText += "\n📎 Attached file: " + selectedFile.name;
     }
 
-    const controller = new AbortController();
+    addMessage("You", displayText);
 
-    const timeoutId = setTimeout(() => {
-        controller.abort();
-    }, 90000);
+    // Show loading message
+    const loadingMessage = addMessage(
+        "LearnAI",
+        "✨ LearnAI is reading and preparing your answer..."
+    );
+
+    sendButton.disabled = true;
+    sendButton.textContent = "Thinking...";
+
+    const formData = new FormData();
+    formData.append("question", personalisedQuestion);
+
+    if (selectedFile) {
+        formData.append("file", selectedFile);
+    }
+
+    // Keep a reference so the selected file can be restored if the request fails
+    const fileBeingSent = selectedFile;
+
+    // Clear input and file preview
+    questionInput.value = "";
+    selectedFile = null;
+    fileInput.value = "";
+    filePreview.hidden = true;
+    fileName.textContent = "";
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 90000);
 
     try {
-
         const response = await fetch("/ask", {
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                question: personalisedQuestion
-            }),
-
+            body: formData,
             signal: controller.signal
         });
 
+        clearTimeout(timeout);
+
         const data = await response.json();
 
-        stopLoading();
-
         if (!response.ok) {
-            loadingMessage.textContent =
-                "LearnAI: " +
-                (data.answer || "Something went wrong.");
-
-            scrollToLatest();
-            return;
+            throw new Error(data.error || "Something went wrong.");
         }
 
-        loadingMessage.innerHTML =
-            "<strong>LearnAI:</strong><br>" +
-            DOMPurify.sanitize(
-                marked.parse(data.answer || "No answer received.")
-            );
+        const answer = data.answer || "I couldn't generate an answer.";
+
+        const formattedAnswer = DOMPurify.sanitize(
+            marked.parse(answer)
+        );
+
+        loadingMessage.innerHTML = `
+            <strong>LearnAI:</strong>
+            <div>${formattedAnswer}</div>
+        `;
 
         scrollToLatest();
 
     } catch (error) {
+        clearTimeout(timeout);
 
-        stopLoading();
-
-        console.error("LearnAI ERROR:", error);
+        let errorMessage = error.message;
 
         if (error.name === "AbortError") {
-            loadingMessage.textContent =
-                "LearnAI is taking longer than expected. Please try again.";
-        } else {
-            loadingMessage.textContent =
-                "LearnAI Error: " + error.message;
+            errorMessage = "The request took too long. Please try again.";
+        }
+
+        loadingMessage.textContent = "LearnAI: " + errorMessage;
+
+        // Restore the file so the user can retry
+        if (fileBeingSent && !selectedFile) {
+            selectedFile = fileBeingSent;
+            fileInput.value = "";
+            fileName.textContent = "📎 " + fileBeingSent.name;
+            filePreview.hidden = false;
         }
 
         scrollToLatest();
 
     } finally {
-
-        clearTimeout(timeoutId);
-        stopLoading();
-
         sendButton.disabled = false;
-        questionInput.focus();
+        sendButton.innerHTML = 'Ask LearnAI <span>➤</span>';
     }
 }
 
 // Send button
 sendButton.addEventListener("click", sendMessage);
 
-// Enter key
-questionInput.addEventListener("keydown", function (event) {
+// Press Enter to send
+questionInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
+        event.preventDefault();
         sendMessage();
     }
 });
 
 // New Chat button
-newChatButton.addEventListener("click", function () {
+newChatButton.addEventListener("click", () => {
     chatMessages.innerHTML = "";
     questionInput.value = "";
+
+    selectedFile = null;
+    fileInput.value = "";
+    filePreview.hidden = true;
+    fileName.textContent = "";
+
     questionInput.focus();
-    scrollToLatest();
 });
