@@ -7,6 +7,9 @@ from pathlib import Path
 from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
+from docx import Document
+from io import BytesIO
 
 # Load environment variables
 BASE_DIR = Path(__file__).resolve().parent
@@ -14,11 +17,43 @@ load_dotenv(BASE_DIR / ".env", override=True)
 
 app = Flask(__name__)
 
+# Upload configuration
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
+
+ALLOWED_EXTENSIONS = {
+    "pdf", "docx", "txt",
+    "jpg", "jpeg", "png"
+}
+
 # Configure Gemini
 api_key = os.getenv("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key) if api_key else None
 
 MODEL_NAME = "gemini-3.5-flash-lite"
+
+
+def allowed_file(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
+
+
+def extract_docx_text(file_bytes):
+    document = Document(BytesIO(file_bytes))
+    paragraphs = [
+        paragraph.text
+        for paragraph in document.paragraphs
+        if paragraph.text.strip()
+    ]
+    return "\n".join(paragraphs)
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify({
+        "answer": "Your file is too large. Please upload a file smaller than 10 MB."
+    }), 413
 
 
 @app.route("/")
@@ -29,12 +64,12 @@ def home():
 @app.route("/ask", methods=["POST"])
 def ask():
 
-    data = request.get_json(silent=True) or {}
-    question = data.get("question", "").strip()
+    question = request.form.get("question", "").strip()
+    uploaded_file = request.files.get("file")
 
-    if not question:
+    if not question and not uploaded_file:
         return jsonify({
-            "answer": "Please enter a question."
+            "answer": "Please enter a question or upload a file."
         }), 400
 
     if not client:
@@ -42,60 +77,108 @@ def ask():
             "answer": "Gemini API key is not configured."
         }), 503
 
-    # Universal Learning Tutor Prompt
+    # Build the student's content
     prompt = (
         "You are LearnAI, a universal AI learning tutor. "
-        "Your purpose is to help students learn almost any subject "
-        "or topic across academic, technical, creative and practical fields.\n\n"
+        "Help students understand academic, technical, creative "
+        "and practical subjects.\n\n"
 
-        "SUBJECTS YOU CAN TEACH:\n"
-        "- Mathematics, Physics, Chemistry and Biology\n"
-        "- Computer Science, Programming, AI and Cybersecurity\n"
-        "- Computer Networks, Operating Systems and Databases\n"
-        "- History, Geography, Economics and Civics\n"
-        "- English, Kannada, Hindi and other languages\n"
-        "- Business, Communication and Career Skills\n"
-        "- Art, Design, Creativity and General Knowledge\n"
-        "- School, college and competitive exam topics\n\n"
-
-        "YOUR TEACHING RULES:\n"
-        "1. Understand the student's question before answering.\n"
-        "2. Adapt explanations to the student's knowledge level.\n"
-        "3. If no level is specified, assume beginner level.\n"
-        "4. Explain difficult concepts in small, clear steps.\n"
-        "5. Use simple language and relatable examples.\n"
-        "6. Include practical applications wherever useful.\n"
-        "7. Use headings, bullet points and tables when helpful.\n"
-        "8. For programming questions, provide code and explain it.\n"
-        "9. For mathematics, show calculations step by step.\n"
-        "10. For exam preparation, structure answers for revision.\n"
-        "11. Encourage curiosity and welcome follow-up questions.\n"
-        "12. Never pretend to know something you are unsure about.\n"
-        "13. Correct misunderstandings politely and explain why.\n"
-        "14. Do not invent facts, references or sources.\n\n"
-
-        "ANSWER STYLE:\n"
-        "- Be friendly, patient and encouraging.\n"
-        "- Keep simple answers concise.\n"
-        "- Give detailed explanations when requested.\n"
-        "- Use examples to make learning easier.\n"
-        "- Ask a clarifying question only when necessary.\n\n"
-
-        f"STUDENT'S QUESTION:\n{question}"
+        "TEACHING RULES:\n"
+        "1. Explain concepts in clear, simple steps.\n"
+        "2. Adapt to the student's learning level.\n"
+        "3. Use relatable examples wherever useful.\n"
+        "4. Use headings and bullet points when helpful.\n"
+        "5. Explain programming code clearly.\n"
+        "6. Show mathematics calculations step by step.\n"
+        "7. Do not invent facts or pretend to know uncertain information.\n"
+        "8. If a file is uploaded, base your answer on its readable content.\n"
+        "9. If an image contains text or a diagram, describe and explain it.\n\n"
+        f"STUDENT'S QUESTION:\n{question or 'Please explain the uploaded material.'}"
     )
+
+    content_parts = [prompt]
+
+    # Process uploaded file
+    if uploaded_file and uploaded_file.filename:
+
+        if not allowed_file(uploaded_file.filename):
+            return jsonify({
+                "answer": "Unsupported file type. Upload PDF, DOCX, TXT, JPG, JPEG or PNG."
+            }), 400
+
+        file_bytes = uploaded_file.read()
+
+        if not file_bytes:
+            return jsonify({
+                "answer": "The uploaded file is empty."
+            }), 400
+
+        extension = uploaded_file.filename.rsplit(".", 1)[1].lower()
+
+        try:
+            if extension == "docx":
+                extracted_text = extract_docx_text(file_bytes)
+
+                if not extracted_text.strip():
+                    return jsonify({
+                        "answer": "No readable text was found in this DOCX file."
+                    }), 400
+
+                content_parts.append(
+                    "CONTENT FROM UPLOADED DOCX FILE:\n" + extracted_text
+                )
+
+            elif extension == "txt":
+                try:
+                    extracted_text = file_bytes.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    return jsonify({
+                        "answer": "This TXT file is not encoded as UTF-8."
+                    }), 400
+
+                content_parts.append(
+                    "CONTENT FROM UPLOADED TXT FILE:\n" + extracted_text
+                )
+
+            elif extension == "pdf":
+                content_parts.append(
+                    types.Part.from_bytes(
+                        data=file_bytes,
+                        mime_type="application/pdf"
+                    )
+                )
+
+            else:
+                mime_type = (
+                    "image/jpeg"
+                    if extension in ("jpg", "jpeg")
+                    else "image/png"
+                )
+
+                content_parts.append(
+                    types.Part.from_bytes(
+                        data=file_bytes,
+                        mime_type=mime_type
+                    )
+                )
+
+        except Exception as error:
+            print("File processing error:", repr(error))
+            return jsonify({
+                "answer": "LearnAI could not read this file. Please check the file and try again."
+            }), 400
 
     request_start = time.time()
     response = None
 
     # Try Gemini up to 3 times
     for attempt in range(3):
-
         try:
             start_time = time.time()
 
             response = client.models.generate_content(
                 model=MODEL_NAME,
-                contents=prompt
+                contents=content_parts
             )
 
             print(
@@ -103,11 +186,9 @@ def ask():
                 round(time.time() - start_time, 2),
                 "seconds"
             )
-
             break
 
         except Exception as error:
-
             print("Gemini API error:", repr(error))
 
             error_text = str(error)
@@ -121,23 +202,15 @@ def ask():
                 }), 503
 
             wait_time = (2 ** attempt) + random.uniform(0, 1)
-
-            print(
-                f"Retrying Gemini in {wait_time:.1f} seconds..."
-            )
-
+            print(f"Retrying Gemini in {wait_time:.1f} seconds...")
             time.sleep(wait_time)
 
-    # Check whether Gemini returned a response
     if response is None:
         return jsonify({
             "answer": "LearnAI could not get a response. Please try again."
         }), 503
 
-    answer = response.text
-
-    if not answer:
-        answer = "Sorry, I couldn't generate an answer. Try again."
+    answer = response.text or "Sorry, I couldn't generate an answer. Try again."
 
     print(
         "Total request time:",
